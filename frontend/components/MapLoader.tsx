@@ -7,6 +7,19 @@ const BoatMap = dynamic(() => import("./BoatMap"), {
   loading: () => <div className="map-loading" role="status">Loading map…</div>,
 });
 
-export default function MapLoader() {
-  return <BoatMap />;
+export default function MapLoader(
+    { isRunning, multiplier, resetCount }: {
+        isRunning: boolean;
+        multiplier: number;
+        resetCount: number;
+    }
+) {
+  console.log("MapLoader multiplier:", multiplier);
+    return (
+        <BoatMap
+            isRunning={isRunning}
+            multiplier={multiplier}
+            resetCount={resetCount}
+        />
+    );
 }

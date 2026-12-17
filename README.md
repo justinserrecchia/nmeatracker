@@ -17,7 +17,7 @@ From the project root, generate the route:
 ```powershell
 New-Item -ItemType Directory -Force frontend/public | Out-Null
 cd backend
-g++ -std=c++17 main.cpp -o main.exe
+g++ -std=c++17 main.cpp parser.cpp -o main.exe
 .\main.exe
 ```
 
