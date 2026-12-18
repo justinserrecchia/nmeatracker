@@ -10,13 +10,15 @@ type RoutePoint = {
     timestamp: string;
     latitude: number;
     longitude: number;
+    speed?: number | null;
 };
 
 export default function BoatMap(
-  { isRunning, multiplier, resetCount }: { 
+  { isRunning, multiplier, resetCount, onSpeedChange }: {
     isRunning: boolean;
     multiplier: number;
     resetCount: number;
+    onSpeedChange: (speed: number | null) => void;
    }
 ) {
 
@@ -57,7 +59,9 @@ export default function BoatMap(
           Math.abs(point.latitude) <= 90 &&
           typeof point.longitude === "number" &&
           Number.isFinite(point.longitude) &&
-          Math.abs(point.longitude) <= 180
+          Math.abs(point.longitude) <= 180 &&
+          (point.speed === undefined || point.speed === null ||
+            (typeof point.speed === "number" && Number.isFinite(point.speed) && point.speed >= 0))
         )) {
           throw new Error("route.json must contain valid route points.");
         }
@@ -104,6 +108,12 @@ export default function BoatMap(
     return () => clearTimeout(timer);
 
   }, [isRunning, route, currentIndex, multiplier]);
+
+  // Keep the displayed vessel speed in sync with the current GPS position.
+  const currentSpeed = route?.[currentIndex]?.speed ?? null;
+  useEffect(() => {
+    onSpeedChange(currentSpeed);
+  }, [currentSpeed, onSpeedChange]);
 
   // Handle loading, error, and empty route states before rendering map
   if (error) return <div className="map-loading" role="alert">{error}</div>;
@@ -161,7 +171,12 @@ export default function BoatMap(
           fillOpacity: 1
         }}
       >
-        <Popup>Current boat location</Popup>
+        <Popup>
+          <p>Current boat location</p>
+          <p>
+            Speed: {currentSpeed === null ? "Unavailable" : currentSpeed.toFixed(2) + " mph"}
+          </p>
+        </Popup>
       </CircleMarker>
     </MapContainer>
   );

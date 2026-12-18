@@ -5,6 +5,7 @@
 #include <vector>
 #include <iomanip>
 #include <exception>
+#include <unordered_map>
 
 #include "parser.h"
 
@@ -20,6 +21,7 @@ int main() {
     }
 
     std::vector<Coordinates> route;
+    std::unordered_map<std::string, std::optional<double>> speedBySecond;
 
     // Read and print each line
     std::string line;
@@ -43,7 +45,7 @@ int main() {
         size_t length = (c3 == std::string::npos) ? std::string::npos : c3 - start;
         std::string_view col3 = std::string_view(line).substr(start, length);
 
-        // only process PGN 129025 (Position, Rapid Update) messages
+        // process PGN 129025 (Position, Rapid Update) messages
         if (col3 == "129025") {
             std::string payload = extractPayload(line);
 
@@ -61,6 +63,28 @@ int main() {
             } catch (const std::exception& error) {
                 std::cerr << "Skipping message: " << error.what() << '\n';
             }
+        }
+
+        // Process PGN 129026 (Course and Speed Over Ground, Rapid Update).
+        if (col3 == "129026") {
+            try {
+                std::optional<double> speed = convertToSpeedFields(extractPayload(line));
+
+                // The sample records position and speed separately within the same second.
+                std::string second = line.substr(0, c1).substr(0, 19);
+                if (speed) *speed *= 2.23694; // m/s to mph
+                speedBySecond[second] = speed;
+            } catch (const std::exception& error) {
+                std::cerr << "Skipping message: " << error.what() << '\n';
+            }
+        }
+    }
+
+    // Match the position and speed messages after reading the full log.
+    for (Coordinates& location : route) {
+        auto reading = speedBySecond.find(location.timestamp.substr(0, 19));
+        if (reading != speedBySecond.end()) {
+            location.speed = reading->second;
         }
     }
 
@@ -80,8 +104,14 @@ int main() {
         output << "  {\n"
         << "    \"timestamp\": \"" << route[i].timestamp << "\",\n"
         << "    \"latitude\": " << route[i].latitude << ",\n"
-        << "    \"longitude\": " << route[i].longitude << "\n"
-        << "  }";
+        << "    \"longitude\": " << route[i].longitude << ",\n"
+        << "    \"speed\": ";
+        if (route[i].speed) {
+            output << *route[i].speed;
+        } else {
+            output << "null";
+        }
+        output << "\n  }";
 
         // separate objects with commas, except last object
         if (i + 1 < route.size()) {

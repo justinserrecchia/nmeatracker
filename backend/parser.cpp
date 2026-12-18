@@ -4,6 +4,7 @@
 #include <string>
 #include <cstdint>
 #include <stdexcept>
+#include <sstream>
 
 double decodeLocationData(const std::string& rawData) {
     std::uint32_t combined = 0;
@@ -97,5 +98,37 @@ Coordinates splitIntoLocationFields(const std::string& payload) {
 
     // return a struct containing long and lat as doubles
 
-    return Coordinates{decodedLatitude, decodedLongitude};
+    return Coordinates{decodedLatitude, decodedLongitude, "", std::nullopt};
+}
+
+std::optional<double> convertToSpeedFields(const std::string& payload) {
+    std::istringstream bytes(payload);
+    std::string field;
+    std::uint16_t combined = 0;
+
+    // PGN 129026 stores SOG in bytes 4 and 5 (zero-based).
+    for (int i = 0; i < 8; i++) {
+        if (!std::getline(bytes, field, ',') ||
+            field.size() != 2 ||
+            field.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos) {
+            throw std::runtime_error("Invalid speed data");
+        }
+
+        // Assemble the unsigned little-endian speed value.
+        if (i == 4 || i == 5) {
+            combined |= std::stoul(field, nullptr, 16) << ((i - 4) * 8);
+        }
+    }
+
+    if (bytes.peek() != EOF || payload.back() == ',') {
+        throw std::runtime_error("Invalid speed data");
+    }
+
+    // Reserved, error and unavailable values are not actual speeds.
+    if (combined >= 0xfffd) {
+        return std::nullopt;
+    }
+
+    // Convert the raw value to meters per second.
+    return combined * 0.01;
 }
