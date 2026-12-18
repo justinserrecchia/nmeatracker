@@ -4,9 +4,9 @@ A boat route viewer built with C++, Next.js, and Leaflet. It extracts GPS positi
 
 ## How it works
 
-1. The C++ parser reads the log and filters for PGN `129025` (Position, Rapid Update).
-2. It decodes the little-endian latitude and longitude values and writes `[latitude, longitude]` pairs to `frontend/public/route.json`.
-3. The frontend loads that file and displays the route with start and end markers using OpenStreetMap tiles.
+1. The C++ parser reads the log and filters for PGN `129025` (Position, Rapid Update) and `129026` (Course and Speed Over Ground, Rapid Update).
+2. It decodes the little-endian latitude and longitude values and writes timestamped positions with speed over ground in MPH to `frontend/public/route.json`.
+3. The frontend loads that file and displays the route with start and end markers using OpenStreetMap tiles. During playback, it displays the recorded speed at the current position.
 
 ## Run locally
 
@@ -35,7 +35,7 @@ Open [localhost:3000](http://localhost:3000). Run the parser from `backend` so i
 
 The default input is `backend/samples/New_England_Buzzards_Bay_Synthetic.log`: a fictional 30-minute trip from the New Bedford waterfront into Buzzards Bay, Massachusetts. It contains 10,269 messages across nine PGNs, including 1,801 GPS positions alongside heading, speed, depth, wind, attitude, rate of turn, and battery data.
 
-The sample is generated test data, not a real recording or a navigation route. Only position messages are currently decoded; the other message types are skipped.
+The sample is generated test data, not a real recording or a navigation route. Position and speed-over-ground messages are decoded; the other message types are skipped. Speed readings are matched to positions in the same timestamp second, which fits the sample's one-position/one-speed-per-second format. Missing or unavailable speed is exported as null.
 
 To use another log, change the input path in `backend/main.cpp` and recompile. The expected line format is:
 
@@ -43,7 +43,7 @@ To use another log, change the input path in `backend/main.cpp` and recompile. T
 timestamp,priority,pgn,source,destination,length,hex byte,hex byte,...
 ```
 
-The current parser combines all `129025` messages. Logs with multiple GPS sources need source filtering to keep their routes separate.
+The current parser combines all `129025` messages. Logs with multiple GPS sources need source filtering to keep their positions and speed readings separate. Logs with multiple readings per second need finer timestamp matching.
 
 ## Project layout
 

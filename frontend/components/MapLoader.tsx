@@ -8,10 +8,11 @@ const BoatMap = dynamic(() => import("./BoatMap"), {
 });
 
 export default function MapLoader(
-    { isRunning, multiplier, resetCount }: {
+    { isRunning, multiplier, resetCount, onSpeedChange }: {
         isRunning: boolean;
         multiplier: number;
         resetCount: number;
+        onSpeedChange: (speed: number | null) => void;
     }
 ) {
   console.log("MapLoader multiplier:", multiplier);
@@ -20,6 +21,7 @@ export default function MapLoader(
             isRunning={isRunning}
             multiplier={multiplier}
             resetCount={resetCount}
+            onSpeedChange={onSpeedChange}
         />
     );
 }
